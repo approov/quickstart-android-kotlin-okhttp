@@ -21,6 +21,7 @@ package io.approov.shapes.kotlin_okhttp
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.InterruptedIOException
+import java.io.Serializable
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
@@ -50,7 +51,7 @@ data class Outcome(
     val logStatus: String,
     val isShape: Boolean = false,
     val installSignature: String? = null,
-) {
+) : Serializable {
     /** The log line developers paste into support tickets, for example "Shapes GET /v3/shapes 400 token_missing 6e91b433-...". */
     fun logLine(path: String): String = "Shapes GET $path $logStatus ${code ?: "-"} ${requestId ?: "-"}"
 
