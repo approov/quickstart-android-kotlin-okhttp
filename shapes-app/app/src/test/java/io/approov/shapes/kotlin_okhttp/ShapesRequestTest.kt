@@ -4,6 +4,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -12,7 +13,9 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class ShapesRequestTest {
     @Test
@@ -51,5 +54,87 @@ class ShapesRequestTest {
             }
             accepter.join(1_000)
         }
+    }
+}
+
+class ShapesRequestHolderTest {
+    // runs on the test thread what the app runs on the main thread
+    private val mainThread = LinkedBlockingQueue<Runnable>()
+    private val logs = mutableListOf<String>()
+    private val requests = ShapesRequest(post = { mainThread.put(it) }, log = { synchronized(logs) { logs.add(it) } })
+
+    private class Screen : ShapesRequest.Receiver {
+        val shown = mutableListOf<String>()
+        override fun showLoading(hello: Boolean, path: String) { shown.add("loading $path") }
+        override fun showResult(path: String, outcome: Outcome) { shown.add("${outcome.pill} ${outcome.title}") }
+    }
+
+    // answers every connection with a circle, and counts them
+    private class Server : AutoCloseable {
+        val socket = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
+        val count = AtomicInteger()
+        private val thread = Thread {
+            while (true) {
+                val s = runCatching { socket.accept() }.getOrNull() ?: break
+                count.incrementAndGet()
+                s.use {
+                    val reader = it.getInputStream().bufferedReader()
+                    while (!reader.readLine().isNullOrEmpty()) { /* request headers */ }
+                    val body = """{"shape":"Circle","status":"Circle (api key protected)"}"""
+                    it.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" +
+                        "Content-Length: ${body.length}\r\nConnection: close\r\n\r\n$body").toByteArray())
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        val request get() = Request.Builder().url("http://127.0.0.1:${socket.localPort}/v1/shapes").build()
+        override fun close() = socket.close()
+    }
+
+    private fun runResult() = mainThread.poll(5, TimeUnit.SECONDS)!!.run()
+
+    @Test
+    fun oneRequestAtATime() = Server().use { server ->
+        val screen = Screen()
+        requests.attach(screen)
+        requests.start(OkHttpClient(), server.request, hello = false)
+        requests.start(OkHttpClient(), server.request, hello = false)
+        assertTrue(requests.busy)
+        runResult()
+        assertFalse(requests.busy)
+        assertEquals(listOf("loading /v1/shapes", "200 Circle"), screen.shown)
+        assertEquals(1, server.count.get())
+        assertEquals(listOf("Shapes GET /v1/shapes 200 - -"), logs)
+    }
+
+    // A dark mode switch while the request is in flight: the new activity shows the loading state, then the result.
+    @Test
+    fun resultReachesTheNewActivity() = Server().use { server ->
+        val old = Screen()
+        requests.attach(old)
+        requests.start(OkHttpClient(), server.request, hello = false)
+        requests.detach(old)
+        val new = Screen()
+        requests.attach(new)
+        assertTrue(requests.busy)
+        runResult()
+        assertEquals(listOf("loading /v1/shapes"), old.shown)
+        assertEquals(listOf("loading /v1/shapes", "200 Circle"), new.shown)
+    }
+
+    // The result comes back between onDestroy of the old activity and onCreate of the new one.
+    @Test
+    fun resultWaitsForTheNewActivity() = Server().use { server ->
+        val old = Screen()
+        requests.attach(old)
+        requests.start(OkHttpClient(), server.request, hello = false)
+        requests.detach(old)
+        runResult()
+        assertFalse(requests.busy)
+        val new = Screen()
+        requests.attach(new)
+        assertEquals(listOf("200 Circle"), new.shown)
+        val later = Screen()
+        requests.attach(later)
+        assertEquals(emptyList<String>(), later.shown)
     }
 }

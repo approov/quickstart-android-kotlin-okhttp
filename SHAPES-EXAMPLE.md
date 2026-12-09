@@ -75,7 +75,7 @@ import io.approov.service.okhttp.ApproovService
 
 The Approov SDK needs a configuration string to identify the account associated with the app. It will have been provided in the Approov onboarding email (it will be something like `#123456#K/XPlLtfcwnWkzv99Wj5VmAxo4CrU267J1KlQyoz8Qo=`). Copy this into `ShapesApp.kt`, replacing the text `<enter-your-config-string-here>`.
 
-Next we need to use Approov when we make requests for shapes. In `MainActivity.kt`, uncomment the `ApproovService` import (line 29). Then, in `getShape()`, comment out the line that creates a standard `OkHttpClient()` (line 78) and uncomment the line that gets the client from `ApproovService` (line 84):
+Next we need to use Approov when we make requests for shapes. In `MainActivity.kt`, uncomment the `ApproovService` import (line 28). Then, in `getShape()`, comment out the line that creates a standard `OkHttpClient()` (line 78) and uncomment the line that gets the client from `ApproovService` (line 84):
 
 ```kotlin
         // *** COMMENT THE LINE BELOW FOR APPROOV ***
