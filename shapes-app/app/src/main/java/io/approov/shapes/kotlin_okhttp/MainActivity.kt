@@ -26,158 +26,113 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import okhttp3.*
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
 //import io.approov.service.okhttp.ApproovService
 
 class MainActivity: Activity() {
-    private lateinit var activity: Activity
     private lateinit var statusView: View
     private lateinit var statusImageView: ImageView
     private lateinit var statusTextView: TextView
     private lateinit var helloCheckButton: Button
     private lateinit var shapesCheckButton: Button
 
+    // true while a request is in flight, so taps on both buttons are ignored
+    private var busy = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        activity = this
 
         // find controls
         statusView = findViewById(R.id.viewStatus)
-        statusImageView = findViewById<View>(R.id.imgStatus) as ImageView
+        statusImageView = findViewById(R.id.imgStatus)
         statusTextView = findViewById(R.id.txtStatus)
         helloCheckButton = findViewById(R.id.btnConnectionCheck)
         shapesCheckButton = findViewById(R.id.btnShapesCheck)
 
-        // handle the hello connection check
-        helloCheckButton.setOnClickListener {
-            // hide status
-            activity.runOnUiThread { statusView.visibility = View.INVISIBLE }
+        helloCheckButton.setOnClickListener { sayHello() }
+        shapesCheckButton.setOnClickListener { getShape() }
+    }
 
-            // make a new Request
-            val apiKey = resources.getString(R.string.shapes_api_key)
-            val request = Request.Builder()
-                    .addHeader("Api-Key", apiKey)
-                    .addHeader(QUICKSTART_HEADER, QUICKSTART_ID)
-                    .url(resources.getString(R.string.hello_url)).build()
-            val client = OkHttpClient()
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.d(TAG, "Hello call failed: " + e.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + e.message
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
+    // handle the hello connection check
+    private fun sayHello() {
+        if (busy) return
+        val url = resources.getString(R.string.hello_url)
+        val apiKey = resources.getString(R.string.shapes_api_key)
+        val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
+        send(OkHttpClient(), request, hello = true)
+    }
+
+    // handle getting shapes
+    private fun getShape() {
+        if (busy) return
+
+        // *** COMMENT THE LINE BELOW FOR APPROOV ***
+        val client = OkHttpClient()
+
+        // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
+        //ApproovService.addSubstitutionHeader("Api-Key", null)
+
+        // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+        //val client = ApproovService.getOkHttpClient()
+
+        // create a new request
+        val url = resources.getString(R.string.shapes_url)
+        val apiKey = resources.getString(R.string.shapes_api_key)
+        val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
+        send(client, request, hello = false)
+    }
+
+    // Sends one request, with a 15 second timeout, and shows what came back. It never retries.
+    private fun send(client: OkHttpClient, request: Request, hello: Boolean) {
+        busy = true
+        val path = Outcome.pathOf(request.url.toString())
+        showLoading(path)
+        val call = client.newCall(request)
+        call.timeout().timeout(Outcome.TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                showOutcome(path, Outcome.fromFailure(e))
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val outcome = try {
+                    response.use { Outcome.fromResponse(hello, it.code, it.body?.string(), it.header("X-Request-ID")) }
+                } catch (e: IOException) {
+                    Outcome.fromFailure(e)
                 }
+                showOutcome(path, outcome)
+            }
+        })
+    }
 
-                @Throws(IOException::class)
-                override fun onResponse(call: Call, response: Response) {
-                    val imgId: Int
-                    val msg = "Http status code " + response.code
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Hello call successful")
-                        imgId = R.drawable.hello
-                    } else {
-                        Log.d(TAG, "Hello call unsuccessful")
-                        imgId = R.drawable.confused
-                    }
+    private fun showLoading(path: String) {
+        statusTextView.text = "Calling $path\u2026"
+    }
 
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
+    private fun showOutcome(path: String, outcome: Outcome) {
+        Log.i(TAG, outcome.logLine(path))
+        runOnUiThread {
+            busy = false
+            statusImageView.setImageResource(when (outcome.graphic) {
+                Graphic.HELLO -> R.drawable.hello
+                Graphic.CIRCLE -> R.drawable.circle
+                Graphic.SQUARE -> R.drawable.square
+                Graphic.TRIANGLE -> R.drawable.triangle
+                Graphic.RECTANGLE -> R.drawable.rectangle
+                else -> R.drawable.confused
             })
-        }
-
-        // handle getting shapes
-        shapesCheckButton.setOnClickListener {
-            // hide status
-            activity.runOnUiThread { statusView.visibility = View.INVISIBLE }
-
-            // *** COMMENT THE LINE BELOW FOR APPROOV ***
-            val client = OkHttpClient()
-
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
-            //ApproovService.addSubstitutionHeader("Api-Key", null)
-
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
-            //val client = ApproovService.getOkHttpClient();
-
-            // create a new request
-            val url = resources.getString(R.string.shapes_url)
-            val apiKey = resources.getString(R.string.shapes_api_key)
-            val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.d(TAG, "Shapes call failed: " + e.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + e.message
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
-
-                @Throws(IOException::class)
-                override fun onResponse(call: Call, response: Response) {
-                    var imgId = R.drawable.confused
-                    var msg = "Http status code " + response.code
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Shapes call successful")
-                        var shapeJSON: JSONObject? = null
-                        try {
-                            shapeJSON = JSONObject(response.body?.string())
-                        } catch (e: JSONException) {
-                            msg = "Invalid JSON: $e"
-                        }
-
-                        if (shapeJSON != null) {
-                            try {
-                                val shape = shapeJSON.getString("shape")
-                                if (shape != null) {
-                                    if (shape.equals("square", ignoreCase = true)) {
-                                        imgId = R.drawable.square
-                                    } else if (shape.equals("circle", ignoreCase = true)) {
-                                        imgId = R.drawable.circle
-                                    } else if (shape.equals("rectangle", ignoreCase = true)) {
-                                        imgId = R.drawable.rectangle
-                                    } else if (shape.equals("triangle", ignoreCase = true)) {
-                                        imgId = R.drawable.triangle
-                                    }
-                                }
-                            } catch (e: JSONException) {
-                                msg = "JSONException: $e"
-                            }
-
-                        }
-                    } else {
-                        Log.d(TAG, "Shapes call unsuccessful")
-                    }
-
-                    val finalImgId = imgId
-                    val finalMsg = msg
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(finalImgId)
-                        statusTextView.text = finalMsg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
-            })
+            statusTextView.text = listOfNotNull(outcome.pill + (outcome.code?.let { " $it" } ?: ""), outcome.title,
+                outcome.body, outcome.hint).joinToString("\n")
+            statusView.visibility = View.VISIBLE
         }
     }
 
     companion object {
-        private val TAG = MainActivity::class.java.simpleName
+        private const val TAG = "Shapes"
 
         // Tells the Shapes API which quickstart sent the request
         private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
