@@ -59,7 +59,10 @@ class MainActivity: Activity() {
             activity.runOnUiThread { statusView.visibility = View.INVISIBLE }
 
             // make a new Request
+            val apiKey = resources.getString(R.string.shapes_api_key)
             val request = Request.Builder()
+                    .addHeader("Api-Key", apiKey)
+                    .addHeader(QUICKSTART_HEADER, QUICKSTART_ID)
                     .url(resources.getString(R.string.hello_url)).build()
             val client = OkHttpClient()
             client.newCall(request).enqueue(object : Callback {
@@ -112,7 +115,7 @@ class MainActivity: Activity() {
             // create a new request
             val url = resources.getString(R.string.shapes_url)
             val apiKey = resources.getString(R.string.shapes_api_key)
-            val request = Request.Builder().addHeader("Api-Key", apiKey).url(url).build()
+            val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
             client.newCall(request).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     Log.d(TAG, "Shapes call failed: " + e.message)
@@ -175,5 +178,9 @@ class MainActivity: Activity() {
 
     companion object {
         private val TAG = MainActivity::class.java.simpleName
+
+        // Tells the Shapes API which quickstart sent the request
+        private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
+        private const val QUICKSTART_ID = "quickstart-android-kotlin-okhttp"
     }
 }
