@@ -5,7 +5,7 @@ This quickstart is written specifically for native Android apps that are written
 ## WHAT YOU WILL NEED
 * Access to a trial or paid Approov account
 * The `approov` command line tool [installed](https://approov.io/docs/latest/approov-installation/) with access to your account
-* [Android Studio](https://developer.android.com/studio) installed (Android Studio Bumblebee 2021.1.1 is used in this guide)
+* [Android Studio](https://developer.android.com/studio) installed (Meerkat 2024.3.1 or later, which the project's Android Gradle plugin 8.9.0 needs)
 * The contents of this repo
 
 ## RUN THE SHAPES APP WITHOUT APPROOV
