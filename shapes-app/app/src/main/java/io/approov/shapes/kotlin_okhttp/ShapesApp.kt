@@ -23,7 +23,7 @@ import android.app.Application
 //import io.approov.service.okhttp.ApproovService
 
 // *** UNCOMMENT THE LINE BELOW FOR APPROOV WITH INSTALLATION MESSAGE SIGNING ***
-//import io.approov.service.okhttp.ApproovDefaultMessageSigning;
+//import io.approov.service.okhttp.ApproovDefaultMessageSigning
 
 class ShapesApp: Application() {
     override fun onCreate() {
@@ -32,7 +32,7 @@ class ShapesApp: Application() {
         //ApproovService.initialize(applicationContext, "<enter-your-config-string-here>")
 
         // *** UNCOMMENT THE LINES BELOW FOR APPROOV WITH INSTALLATION MESSAGE SIGNING ***
-        //ApproovService.setApproovInterceptorExtensions(
+        //ApproovService.setServiceMutator(
         //    ApproovDefaultMessageSigning().setDefaultFactory(
         //        ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()
         //    )
