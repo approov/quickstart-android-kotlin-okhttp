@@ -24,7 +24,6 @@ import android.os.Bundle
 import android.util.Log
 import okhttp3.*
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
 //import io.approov.service.okhttp.ApproovService
@@ -96,9 +95,7 @@ class MainActivity: Activity() {
         busy = true
         val path = Outcome.pathOf(request.url.toString())
         screen.showLoading(hello, path)
-        val call = client.newCall(request)
-        call.timeout().timeout(Outcome.TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        call.enqueue(object : Callback {
+        withTimeout(client).newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 showOutcome(path, Outcome.fromFailure(e))
             }
