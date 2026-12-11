@@ -1,109 +1,246 @@
-# Approov Quickstart: Android Kotlin OkHttp
+# Approov Tutorial: Android Kotlin OkHttp
 
-This quickstart is written specifically for native Android apps that are written in Kotlin and use [`OkHttp`](https://square.github.io/okhttp/) for making the API calls that you wish to protect with Approov. If this is not your situation then check if there is a more relevant quickstart guide available.
+This tutorial adds [Approov](https://approov.io) to a small Android app, one step at a time. The app, Shapes, is written in Kotlin and uses [OkHttp](https://square.github.io/okhttp/). It asks an API for a random shape.
 
-This page provides all the steps for integrating Approov into your app. Additionally, a step-by-step tutorial guide using our [Shapes App Example](https://github.com/approov/quickstart-android-kotlin-okhttp/blob/master/SHAPES-EXAMPLE.md) is also available.
+You start with an API that trusts an API key built into the app. Anyone can copy that key. You finish with an API that only answers your genuine app, on a device that passed Approov's checks, with each request signed. It takes about 20 minutes.
 
-To follow this guide you should have received an onboarding email for a trial or paid Approov account.
+To add Approov to your own app, use the [Approov package for OkHttp](https://github.com/approov/approov-service-okhttp). Its README covers setup for any app, and every option.
 
-## ADDING APPROOV SERVICE DEPENDENCY
-The Approov integration is available via [`mavenCentral`](https://mvnrepository.com/repos/central). This allows inclusion into the project by simply specifying a dependency in the `gradle` files for the app.
+## Before you start
 
-The `mavenCentral()` repository is already present in the `settings.gradle` file so the only import you need to make is the actual service layer itself:
+You need:
 
+* An Approov account, trial or paid. Your account ID is in your onboarding email.
+* The [Approov CLI](https://docs.approov.io/getting-started/cli-installation/), signed in to your account. Step 9 needs an admin role.
+* [Android Studio](https://developer.android.com/studio) Meerkat 2024.3.1 or later. The project uses Android Gradle plugin 8.9.0, which needs it.
+* An emulator or phone with Android 6.0 or later.
+* This repo:
+
+```sh
+git clone https://github.com/approov/quickstart-android-kotlin-okhttp.git
 ```
+
+Each line of app code you change is marked with a comment that names its step. To find the lines for step 5, search the project for `STEP 5`.
+
+## Step 1: Run the Shapes app
+
+Open the `shapes-app` folder in Android Studio with `File > Open`. Pick a device and run the app:
+
+![Run App](readme-images/run-app.png)
+
+You will see the Shapes app:
+
+<p>
+    <img src="readme-images/app-startup.png" width="256" title="Shapes App Startup">
+</p>
+
+The protection meter at the top shows which checks the API makes. It follows `shapes_url` in `shapes-app/app/src/main/res/values/strings.xml`, so it changes as you work through the tutorial.
+
+Tap `Say hello`. The app calls `https://shapes.approov.io/hello` to check that it can reach the API:
+
+<p>
+    <img src="readme-images/hello-okay.png" width="256" title="Hello Okay">
+</p>
+
+Tap `Get shape`. The app calls `https://shapes.approov.io/v1/shapes/`, which checks only the `Api-Key` header:
+
+<p>
+    <img src="readme-images/shapes-good.png" width="256" title="Shapes Good">
+</p>
+
+**The API key is in the app, so anyone who unpacks the app or watches its traffic can copy the key and call the API.** The next steps fix that.
+
+Every request also sends the header `X-Approov-Quickstart: quickstart-android-kotlin-okhttp`. The Shapes API uses it to count how many developers reach each step of this tutorial.
+
+## Step 2: Add the Approov package
+
+In `shapes-app/app/build.gradle`, add the package to the `dependencies` block, after `implementation libs.okhttp`:
+
+```groovy
 implementation("io.approov:service.okhttp:3.7.2")
 ```
 
-Make sure you do a Gradle sync (by selecting `Sync Now` in the banner at the top of the modified `.gradle` file) after making these changes.
+Select `Sync Now` in the banner at the top of the file. The package brings in the Approov SDK. It needs OkHttp 5.3.2 and Kotlin 2.1 or later, which the app already uses.
 
-The service layer depends on OkHttp 5.3.2, so keep any other OkHttp libraries in your app on the same version. If your app compiles Kotlin, it needs Kotlin 2.1 or later.
+## Step 3: Add the Shapes API to Approov
 
-This package is actually an open source wrapper layer that allows you to easily use Approov with `OkHttp`. This has a further dependency to the closed source [Approov SDK](https://central.sonatype.com/artifact/io.approov/approov-android-sdk/3.7.0). In some cases you may need to also add this implementation to your dependencies list to avoid build errors:
+Tell Approov about the API domain:
 
-```
-implementation("io.approov:approov-android-sdk:3.7.0")
-```
-
-
-## MANIFEST CHANGES
-The following app permissions need to be available in the manifest to use Approov:
-
-```xml
-<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-<uses-permission android:name="android.permission.INTERNET" />
+```sh
+approov api -add shapes.approov.io
 ```
 
-Note that the minimum SDK version you can use with the Approov package is 23 (Android 6.0). 
+The package adds an Approov token only to requests to domains you add here. Approov signs tokens for `shapes.approov.io` with a key that the Shapes API knows, so the API can check tokens from your account.
 
-Please [read this](https://approov.io/docs/latest/approov-usage-documentation/#targeting-android-11-and-above) section of the reference documentation if targeting Android 11 (API level 30) or above.
+## Step 4: Register your signing certificate
 
-## INITIALIZING APPROOV SERVICE
-In order to use the `ApproovService` you must initialize it when your app is created, usually in the `onCreate` method:
+Approov gives a valid token only to an app signed with a certificate you registered. Android Studio signs debug builds with the debug keystore on your computer. Register it:
+
+```sh
+approov appsigncert -add ~/.android/debug.keystore -storePassword android -autoReg -dev
+```
+
+On Windows, the keystore is in `%USERPROFILE%\.android\debug.keystore`.
+
+`-dev` marks the certificate as a [development certificate](https://docs.approov.io/operations/app-signing-certificates/development-and-testing/). An app signed with it gets a valid token on an emulator and under the debugger. Use `-dev` only for development keystores, never for the certificate you release with.
+
+If you registered this keystore before without `-dev`, the command fails. Run `approov appsigncert -list` to find its fingerprint, remove it with `approov appsigncert -remove <fingerprint>`, then add it again.
+
+> **The change takes up to 30 seconds to reach the Approov cloud.** Carry on with steps 5 and 6 while you wait.
+
+## Step 5: Initialize Approov
+
+Open `ShapesApp.kt` in `shapes-app/app/src/main/java/io/approov/shapes/kotlin_okhttp`. Uncomment the two `STEP 5` lines:
 
 ```kotlin
 import io.approov.service.okhttp.ApproovService
-
-class YourApp: Application() {
-    override fun onCreate() {
-        super.onCreate()
-        ApproovService.initialize(applicationContext, "<enter-your-config-string-here>")
-    }
-}
+...
+        ApproovService.initialize(applicationContext, "<your-approov-account-id>")
 ```
 
-The `<enter-your-config-string-here>` is a custom string that configures your Approov account access. This will have been provided in your Approov onboarding email.
+Replace `<your-approov-account-id>` with your account ID. It looks like `#123456#K/XPlLtfcwnWkzv99Wj5VmAxo4CrU267J1KlQyoz8Qo=`. If you don't have your onboarding email, this command prints it:
 
-## USING APPROOV SERVICE
+```sh
+approov sdk -getConfigString
+```
 
-You can then make Approov enabled `OkHttp` API calls by using the `OkHttpClient` available from the `ApproovService`:
+The account ID is not a secret. Android creates `ShapesApp` before any screen, so Approov is ready before the first request.
+
+## Step 6: Send requests through Approov
+
+Open `MainActivity.kt` in the same folder. Uncomment the `STEP 6` import. Then, in `getShape()`, comment out the plain client and uncomment the client from `ApproovService`:
 
 ```kotlin
-val client = ApproovService.getOkHttpClient()
+        // *** STEP 6: COMMENT OUT THE LINE BELOW ***
+        //val client = OkHttpClient()
+
+        // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
+        val client = ApproovService.getOkHttpClient()
 ```
 
-This obtains a cached client to be used for calls that includes an interceptor that protects channel integrity (with either pinning or managed trust roots). The interceptor may also add `Approov-Token` or substitute app secret values, depending upon your integration choices. You should thus use this client for all API calls you may wish to protect.
+For each request to a domain you added in step 3, this client:
 
-Approov errors will generate an `ApproovException`, which is a type of `IOException`. This may be further specialized into an `ApproovNetworkException`, indicating an issue with networking that should provide an option for a user initiated retry.
+* fetches an Approov token and sends it in the `Approov-Token` header
+* checks that the connection goes to the real API, using Approov's [Managed Trust Roots](https://docs.approov.io/security-configuration/dynamic-pinning/#managed-trust-roots), so a proxy cannot read or change the request
 
-## CUSTOM OKHTTP BUILDER
-By default, the method gets a default `OkHttpClient` client. However, your existing code may use a customized client with, for instance, different timeouts or other interceptors. For example, if you have existing code:
+`Say hello` still uses a plain client, because `/hello` is not protected.
 
-```kotlin
-val client = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).build()
-```
-Pass the modified builder to the `ApproovService` framework as follows:
+## Step 7: Check the Approov token
 
-```kotlin
-ApproovService.setOkHttpClientBuilder(OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS))
-```
+In `strings.xml`, change `shapes_url` to the v3 endpoint:
 
-This call only needs to be made once. Subsequent calls to `ApproovService.getOkHttpClient()` will then always a `OkHttpClient` with the builder values included.
-
-If you need multiple different builders in your application, with different configurations, then this is possible with named builders. This is an example of how to set one:
-
-```kotlin
-ApproovService.setOkHttpClientBuilder("short-timeout", OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS))
+```xml
+    <string name="shapes_url">https://shapes.approov.io/v3/shapes/</string>
 ```
 
-Then in order to obtain a client using that builder use:
+The v3 endpoint checks the API key and the Approov token. Run the app and tap `Get shape`. You get a shape, and the meter fills the API key and Approov segments.
 
-```kotlin
-val client = ApproovService.getOkHttpClient("short-timeout")
-```
+A valid token proves that the request came from your genuine app, on a device that passed Approov's checks. A copied API key is no longer enough to call the API. If you don't get a shape, see [If you don't get a shape](#if-you-dont-get-a-shape).
 
-## CHECKING IT WORKS
-Initially you won't have set which API domains to protect, so the interceptor will not add anything. It will have called Approov though and made contact with the Approov cloud service. You will see logging from Approov saying `UNKNOWN_URL`.
+## Step 8: Sign each request
 
-Your Approov onboarding email should contain a link allowing you to access [Live Metrics Graphs](https://approov.io/docs/latest/approov-usage-documentation/#metrics-graphs). After you've run your app with Approov integration you should be able to see the results in the live metrics within a minute or so. At this stage you could even release your app to get details of your app population and the attributes of the devices they are running upon.
+A token proves the app is genuine, but on its own it does not protect the request it travels with. Message signing adds a signature over the request, made with a key unique to this app install. The key is held in the Android Keystore.
 
-## NEXT STEPS
-To actually protect your APIs and/or secrets there are some further steps. Approov provides two different options for protection:
+1. In `ShapesApp.kt`, uncomment the `STEP 8` import and the `STEP 8` lines after `initialize`:
 
-* [API PROTECTION](https://github.com/approov/quickstart-android-kotlin-okhttp/blob/master/API-PROTECTION.md): You should use this if you control the backend API(s) being protected and are able to modify them to ensure that a valid Approov token is being passed by the app. An [Approov Token](https://approov.io/docs/latest/approov-usage-documentation/#approov-tokens) is short lived crytographically signed JWT proving the authenticity of the call.
+    ```kotlin
+    import io.approov.service.okhttp.ApproovDefaultMessageSigning
+    ...
+            ApproovService.setServiceMutator(
+                ApproovDefaultMessageSigning().setDefaultFactory(
+                    ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()
+                )
+            )
+    ```
 
-* [SECRETS PROTECTION](https://github.com/approov/quickstart-android-kotlin-okhttp/blob/master/SECRETS-PROTECTION.md): This allows app secrets, including API keys for 3rd party services, to be protected so that they no longer need to be included in the released app code. These secrets are only made available to valid apps at runtime.
+    The package now adds `Signature` and `Signature-Input` headers to each request that carries a token. This call must come after `initialize`, because `initialize` resets the configuration.
 
-Note that it is possible to use both approaches side-by-side in the same app.
+2. Put the install's public key in its Approov token, so the API can check the signature:
 
-See [REFERENCE](https://github.com/approov/quickstart-android-kotlin-okhttp/blob/master/REFERENCE.md) for a complete list of all of the `ApproovService` methods.
+    ```sh
+    approov policy -setInstallPubKey on
+    ```
+
+3. In `strings.xml`, change `shapes_url` to the v5 endpoint:
+
+    ```xml
+        <string name="shapes_url">https://shapes.approov.io/v5/shapes/</string>
+    ```
+
+4. Run the app and tap `Get shape`. You get a shape, and the meter fills all three segments: API key, Approov and Signature.
+
+The v5 endpoint checks the install signature. It fills the Signature segment only when the API says the signature was valid. If message signing is off for your account, you still get a shape, and the meter says the requests are not signed.
+
+The package can also add an account signature. The v5 endpoint accepts it but does not check it, because the Shapes API is shared by every Approov account and cannot know your account's key. See [message signing](https://github.com/approov/approov-service-okhttp/blob/main/ADVANCED.md#message-signing) in the package docs.
+
+## Step 9: Protect the API key without changing the API
+
+Sometimes you cannot add a token check to the API, for example when a third party runs it. Approov can still keep the API key out of your app. The app sends a placeholder, and the package swaps in the real key just before the request leaves, only on a device that passed Approov's checks.
+
+1. In `strings.xml`, change `shapes_url` back to the v1 endpoint, which checks only the API key. Replace the API key with a placeholder:
+
+    ```xml
+        <string name="shapes_url">https://shapes.approov.io/v1/shapes/</string>
+        ...
+        <string name="shapes_api_key">shapes_api_key_placeholder</string>
+    ```
+
+2. Store the real key in Approov as a [secure string](https://docs.approov.io/backend-integration/secure-strings/). This needs an admin role:
+
+    ```sh
+    approov secstrings -addKey shapes_api_key_placeholder -predefinedValue yXClypapWNHIifHUWmBIyPFAm
+    ```
+
+3. In `ShapesApp.kt`, uncomment the `STEP 9` line:
+
+    ```kotlin
+            ApproovService.addSubstitutionHeader("Api-Key", null)
+    ```
+
+    This tells the package that the value of the `Api-Key` header is the name of a secure string.
+
+4. Run the app and tap `Get shape`. You get a shape, though the app no longer contains the API key.
+
+You can use both approaches in one app: tokens for the APIs you run, secure strings for the ones you don't.
+
+## If you don't get a shape
+
+The card under the shape says why the request failed and what to check. Tap the copy button to copy the request ID. The app also writes each result to logcat under the `Shapes` tag, for example `Shapes GET /v3/shapes 400 token_missing <request ID>`. Include that line if you contact Approov support.
+
+<p>
+    <img src="readme-images/shapes-token-missing.png" width="256" title="Shapes Token Missing">
+</p>
+
+| The card shows | What it means | What to check |
+|---|---|---|
+| `token_missing` | The request had no Approov token. | Step 6 is done, and `approov api -list` shows `shapes.approov.io`. |
+| `token_signature_invalid` | The device did not pass Approov's checks, so it got a token the API rejects. | Step 4, and that 30 seconds have passed since. Then the steps below. |
+| `api_key_invalid` | The API key is wrong. In step 9, the secure string was not substituted. | The `secstrings` command and the `STEP 9` line in step 9. |
+| Not sent, with an ARC | Approov stopped the request before it was sent. | Send the ARC to Approov support, or [decode it](https://docs.approov.io/app-integration/frontend/attestation/#decoding-an-attestation-response-code). |
+| Not sent, pinning check | A proxy such as Charles or mitmproxy is intercepting traffic. | Turn the proxy off. |
+
+To see why a device failed:
+
+* Turn on the package's debug log, then look in logcat for the token line and its `arc` value:
+
+    ```sh
+    adb shell setprop log.tag.ApproovService DEBUG
+    ```
+
+    See [diagnostics](https://github.com/approov/approov-service-okhttp/blob/main/ADVANCED.md#diagnostics) in the package docs.
+
+* Open your account's [metrics](https://docs.approov.io/operations/metrics-graphs/grafana-overview/) with `approov metrics`. Results show up within a minute or so.
+* If your device fails your account's security policy, for example because it is rooted, force it to pass. This applies to the device that fetched a token most recently:
+
+    ```sh
+    approov forcepass -addDevice latest
+    ```
+
+## Add Approov to your own app
+
+The Shapes API did the server side of this tutorial for you. For your own app:
+
+1. Add the package to your app with the [Approov package for OkHttp](https://github.com/approov/approov-service-okhttp) README.
+2. [Check Approov tokens on your backend](https://docs.approov.io/getting-started/integrate-backend/), and signatures if you sign requests. Until your backend checks the token, your API is not protected.
+3. [Register your release signing certificate](https://docs.approov.io/getting-started/add-app-signing-certificates/).
+4. [Go live](https://docs.approov.io/getting-started/go-live/). Monitor first, then reject requests without a valid token.
