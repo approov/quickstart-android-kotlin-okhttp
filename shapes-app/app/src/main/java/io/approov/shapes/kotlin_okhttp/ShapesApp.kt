@@ -28,8 +28,8 @@ import android.app.Application
 class ShapesApp: Application() {
     override fun onCreate() {
         super.onCreate()
-        // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR ACCOUNT ID ***
-        //ApproovService.initialize(applicationContext, "<your-approov-account-id>")
+        // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR CONFIG STRING ***
+        //ApproovService.initialize(applicationContext, "<enter-your-config-string-here>")
 
         // *** STEP 8: UNCOMMENT THE LINES BELOW TO SIGN EACH REQUEST ***
         //ApproovService.setServiceMutator(

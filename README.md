@@ -16,7 +16,7 @@ Each line of code you change is marked with a `STEP` comment and its number. It 
 
 ## Before you start
 
-* An Approov account. Your **account ID** is in your onboarding email.
+* An Approov account. Your **config string** is in your onboarding email.
 * The [Approov CLI](https://docs.approov.io/getting-started/cli-installation/), signed in. Step 9 needs an admin role.
 * [Android Studio](https://developer.android.com/studio) Meerkat 2024.3.1 or later.
 * An emulator or phone with Android 6.0 or later.
@@ -115,15 +115,15 @@ If this keystore is already registered without `-dev`, the command fails. Find i
 
 ### Start Approov when the app starts
 
-In `ShapesApp.kt`, uncomment the two `STEP 5` lines. Put your account ID in place of `<your-approov-account-id>`:
+In `ShapesApp.kt`, uncomment the two `STEP 5` lines. Replace `<enter-your-config-string-here>` with your config string:
 
 ```kotlin
 import io.approov.service.okhttp.ApproovService
 ...
-        ApproovService.initialize(applicationContext, "<your-approov-account-id>")
+        ApproovService.initialize(applicationContext, "<enter-your-config-string-here>")
 ```
 
-The account ID looks like `#123456#K/XPlLtfcwnWkzv99Wj5VmAxo4CrU267J1KlQyoz8Qo=`. It is not a secret. If you can't find it, run `approov sdk -getConfigString`.
+The config string tells the Approov SDK which account your app belongs to, and holds that account's public key. It looks like `#123456#K/XPlLtfcwnWkzv99Wj5VmAxo4CrU267J1KlQyoz8Qo=`. It is not a secret. If you can't find it, run `approov sdk -getConfigString`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-6-dark.svg">
