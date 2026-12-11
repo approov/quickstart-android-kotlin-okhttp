@@ -28,7 +28,12 @@ Each line of code you change is marked with a `STEP` comment and its number. It 
 
 ## Run it
 
-### Step 1: Run the app
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-1-dark.svg">
+  <img alt="Step 1 of 9, run it. Changes: run the app." src="readme-images/step-1-light.svg">
+</picture>
+
+### Run the app
 
 Open the `shapes-app` folder in Android Studio and run the app. Tap **Get shape**.
 
@@ -52,7 +57,12 @@ The meter at the top shows what the API checks. Right now it checks only an API 
   <img alt="You change build.gradle, ShapesApp.kt and MainActivity.kt, and run approov api -add and approov appsigncert -add in the terminal, so the Approov cloud knows your API and your app." src="readme-images/part-setup-light.svg">
 </picture>
 
-### Step 2: Add the package
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-2-dark.svg">
+  <img alt="Step 2 of 9, set up Approov. Changes: build.gradle." src="readme-images/step-2-light.svg">
+</picture>
+
+### Add the package
 
 In `shapes-app/app/build.gradle`, add this line after `implementation libs.okhttp`, then select **Sync Now**:
 
@@ -60,7 +70,12 @@ In `shapes-app/app/build.gradle`, add this line after `implementation libs.okhtt
 implementation("io.approov:service.okhttp:3.7.2")
 ```
 
-### Step 3: Tell Approov about the API
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-3-dark.svg">
+  <img alt="Step 3 of 9, set up Approov. Changes: terminal." src="readme-images/step-3-light.svg">
+</picture>
+
+### Tell Approov about the API
 
 ```sh
 approov api -add shapes.approov.io
@@ -72,7 +87,12 @@ approov api -add shapes.approov.io
 The package adds an Approov token only to requests to domains you add here. Approov signs tokens for `shapes.approov.io` with a key the Shapes API knows, so the API can check them.
 </details>
 
-### Step 4: Register your debug certificate
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-4-dark.svg">
+  <img alt="Step 4 of 9, set up Approov. Changes: terminal." src="readme-images/step-4-light.svg">
+</picture>
+
+### Register your debug certificate
 
 ```sh
 approov appsigncert -add ~/.android/debug.keystore -storePassword android -autoReg -dev
@@ -88,7 +108,12 @@ Approov gives a valid token only to an app signed with a certificate you registe
 If this keystore is already registered without `-dev`, the command fails. Find its fingerprint with `approov appsigncert -list`, remove it with `approov appsigncert -remove <fingerprint>`, and add it again.
 </details>
 
-### Step 5: Start Approov when the app starts
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-5-dark.svg">
+  <img alt="Step 5 of 9, set up Approov. Changes: ShapesApp.kt." src="readme-images/step-5-light.svg">
+</picture>
+
+### Start Approov when the app starts
 
 In `ShapesApp.kt`, uncomment the two `STEP 5` lines. Put your account ID in place of `<your-approov-account-id>`:
 
@@ -100,7 +125,12 @@ import io.approov.service.okhttp.ApproovService
 
 The account ID looks like `#123456#K/XPlLtfcwnWkzv99Wj5VmAxo4CrU267J1KlQyoz8Qo=`. It is not a secret. If you can't find it, run `approov sdk -getConfigString`.
 
-### Step 6: Send requests through Approov
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-6-dark.svg">
+  <img alt="Step 6 of 9, set up Approov. Changes: MainActivity.kt." src="readme-images/step-6-light.svg">
+</picture>
+
+### Send requests through Approov
 
 In `MainActivity.kt`, uncomment the `STEP 6` import. Then swap the two `STEP 6` client lines in `getShape()`:
 
@@ -127,7 +157,12 @@ For each request to a domain you added in step 3, it:
   <img alt="The app proves to the Approov cloud that it is genuine and gets a token. Its request carries the API key, the Approov token and a signature, and the Shapes API checks all three." src="readme-images/part-token-light.svg">
 </picture>
 
-### Step 7: Check the Approov token
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-7-dark.svg">
+  <img alt="Step 7 of 9, prove it's your app. Changes: strings.xml, run the app." src="readme-images/step-7-light.svg">
+</picture>
+
+### Check the Approov token
 
 In `strings.xml`, change `v1` to `v3` in `shapes_url`:
 
@@ -144,7 +179,12 @@ Run the app and tap **Get shape**. You should see:
 
 **A copied key is no longer enough.** The v3 endpoint also needs a valid Approov token, and only your app, on a device that passed Approov's checks, gets one. No shape? See [If you don't get a shape](#if-you-dont-get-a-shape).
 
-### Step 8: Sign each request
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-8-dark.svg">
+  <img alt="Step 8 of 9, prove it's your app. Changes: ShapesApp.kt, terminal, strings.xml, run the app." src="readme-images/step-8-light.svg">
+</picture>
+
+### Sign each request
 
 1. In `ShapesApp.kt`, uncomment the `STEP 8` import and the `STEP 8` lines.
 2. Put each app install's public key in its token, so the API can check signatures:
@@ -177,7 +217,12 @@ The `STEP 8` lines must come after `initialize`, because `initialize` resets the
   <img alt="Your code sends a placeholder. The Approov package swaps in the real key, which the Approov cloud gives only to a genuine app, and the Shapes API gets the real key." src="readme-images/part-secret-light.svg">
 </picture>
 
-### Step 9: Take the API key out of the app
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-9-dark.svg">
+  <img alt="Step 9 of 9, hide the key. Changes: strings.xml, terminal, ShapesApp.kt, run the app." src="readme-images/step-9-light.svg">
+</picture>
+
+### Take the API key out of the app
 
 Use this when you can't change the API, for example when a third party runs it.
 
