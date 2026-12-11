@@ -1,18 +1,33 @@
 # Approov Tutorial: Android Kotlin OkHttp
 
-Shapes is a small Android app that asks an API for a random shape. Today, anyone who copies the app's API key gets a shape too. **After this tutorial, only your app does.**
+**This tutorial is for Android apps written in Kotlin that use [OkHttp](https://square.github.io/okhttp/) for their API calls.** It adds Approov to a sample app with the [Approov OkHttp package](https://github.com/approov/approov-service-okhttp). Using another language or networking library? See the [other quickstarts](https://approov.io/resource/quickstarts/).
+
+The sample app, Shapes, asks an API for a random shape. Right now, anyone who copies the app's API key gets a shape too. **After this tutorial, only your app does.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-images/how-it-works-dark.svg">
   <img alt="Now the Shapes app and anyone with a copied API key both get a shape. After this tutorial the app proves to the Approov cloud that it is genuine, gets a token and sends it with a signed request, so a copied key is rejected." src="readme-images/how-it-works-light.svg">
 </picture>
 
+## How the OkHttp package works
+
+You don't rewrite your networking code. `ApproovService.getOkHttpClient()` gives you an `OkHttpClient` with an Approov interceptor added. Send your requests through that client, and the interceptor adds what Approov needs to each one. In this tutorial that is a one-line change, in step 6.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/package-dark.svg">
+  <img alt="Your code builds requests as before and sends them through the OkHttpClient from ApproovService. That client keeps your own settings and adds an Approov interceptor, which adds the Approov token, fills in secure strings, signs the request if you turn it on, and checks the connection goes to the real API. The interceptor uses the Approov SDK, which talks to the Approov cloud." src="readme-images/package-light.svg">
+</picture>
+
+To add Approov to your own app later, follow the [package README](https://github.com/approov/approov-service-okhttp).
+
+## What you will do
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme-images/journey-dark.svg">
   <img alt="What the API checks as you go: API key only at step 1, an Approov token from step 7, a signature from step 8, and at step 9 the API key comes from Approov." src="readme-images/journey-light.svg">
 </picture>
 
-Each line of code you change is marked with a `STEP` comment and its number. It takes about 20 minutes. To add Approov to your own app, see the [Approov package for OkHttp](https://github.com/approov/approov-service-okhttp).
+Nine steps, about 20 minutes. Each line of code you change is marked with a `STEP` comment and its number.
 
 ## Before you start
 
