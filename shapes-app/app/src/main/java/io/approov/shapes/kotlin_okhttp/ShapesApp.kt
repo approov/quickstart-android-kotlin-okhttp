@@ -37,5 +37,8 @@ class ShapesApp: Application() {
         //        ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()
         //    )
         //)
+
+        // *** STEP 9: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
+        //ApproovService.addSubstitutionHeader("Api-Key", null)
     }
 }

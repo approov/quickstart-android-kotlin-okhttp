@@ -77,9 +77,6 @@ class MainActivity: Activity(), ShapesRequest.Receiver {
         // *** STEP 6: COMMENT OUT THE LINE BELOW ***
         val client = OkHttpClient()
 
-        // *** STEP 9: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
-        //ApproovService.addSubstitutionHeader("Api-Key", null)
-
         // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
         //val client = ApproovService.getOkHttpClient()
 
