@@ -24,7 +24,7 @@ import android.os.Bundle
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+// *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
 //import io.approov.service.okhttp.ApproovService
 
 class MainActivity: Activity(), ShapesRequest.Receiver {
@@ -74,13 +74,10 @@ class MainActivity: Activity(), ShapesRequest.Receiver {
     private fun getShape() {
         if (requests.busy) return
 
-        // *** COMMENT THE LINE BELOW FOR APPROOV ***
+        // *** STEP 6: COMMENT OUT THE LINE BELOW ***
         val client = OkHttpClient()
 
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
-        //ApproovService.addSubstitutionHeader("Api-Key", null)
-
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+        // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
         //val client = ApproovService.getOkHttpClient()
 
         // create a new request

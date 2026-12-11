@@ -19,23 +19,26 @@ package io.approov.shapes.kotlin_okhttp
 
 import android.app.Application
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+// *** STEP 5: UNCOMMENT THE LINE BELOW TO ADD APPROOV ***
 //import io.approov.service.okhttp.ApproovService
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV WITH INSTALLATION MESSAGE SIGNING ***
+// *** STEP 8: UNCOMMENT THE LINE BELOW TO SIGN EACH REQUEST ***
 //import io.approov.service.okhttp.ApproovDefaultMessageSigning
 
 class ShapesApp: Application() {
     override fun onCreate() {
         super.onCreate()
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+        // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR CONFIG STRING ***
         //ApproovService.initialize(applicationContext, "<enter-your-config-string-here>")
 
-        // *** UNCOMMENT THE LINES BELOW FOR APPROOV WITH INSTALLATION MESSAGE SIGNING ***
+        // *** STEP 8: UNCOMMENT THE LINES BELOW TO SIGN EACH REQUEST ***
         //ApproovService.setServiceMutator(
         //    ApproovDefaultMessageSigning().setDefaultFactory(
         //        ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()
         //    )
         //)
+
+        // *** STEP 9: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
+        //ApproovService.addSubstitutionHeader("Api-Key", null)
     }
 }
