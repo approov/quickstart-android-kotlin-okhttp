@@ -3,11 +3,16 @@
 Shapes is a small Android app that asks an API for a random shape. Today, anyone who copies the app's API key gets a shape too. **After this tutorial, only your app does.**
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="readme-images/step-map-dark.svg">
-  <img alt="The nine steps and where each one makes a change: terminal, build.gradle, ShapesApp.kt, MainActivity.kt, strings.xml, and running the app" src="readme-images/step-map-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/how-it-works-dark.svg">
+  <img alt="Today the Shapes app and anyone with a copied API key both get a shape. After this tutorial the app proves to the Approov cloud that it is genuine, gets a token and sends it with a signed request, so a copied key is rejected. Badges show which step sets up each part." src="readme-images/how-it-works-light.svg">
 </picture>
 
-It takes about 20 minutes. To add Approov to your own app, see the [Approov package for OkHttp](https://github.com/approov/approov-service-okhttp).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/journey-dark.svg">
+  <img alt="What the API checks as you go: API key only at step 1, an Approov token from step 7, a signature from step 8, and at step 9 the API key comes from Approov." src="readme-images/journey-light.svg">
+</picture>
+
+The numbered badges are the tutorial steps. Each line of code you change is marked with the same `STEP` number. It takes about 20 minutes. To add Approov to your own app, see the [Approov package for OkHttp](https://github.com/approov/approov-service-okhttp).
 
 ## Before you start
 
@@ -41,6 +46,11 @@ The meter at the top shows what the API checks. Right now it checks only an API 
 </details>
 
 ## Set up Approov
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/part-setup-dark.svg">
+  <img alt="Steps 2, 5 and 6 change build.gradle, ShapesApp.kt and MainActivity.kt. Steps 3 and 4 run approov api -add and approov appsigncert -add in the terminal, so the Approov cloud knows your API and your app." src="readme-images/part-setup-light.svg">
+</picture>
 
 ### Step 2: Add the package
 
@@ -112,6 +122,11 @@ For each request to a domain you added in step 3, it:
 
 ## Prove it's your app
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/part-token-dark.svg">
+  <img alt="The app proves to the Approov cloud that it is genuine and gets a token. Its request carries the API key, the Approov token (step 7) and a signature (step 8), and the Shapes API checks all three." src="readme-images/part-token-light.svg">
+</picture>
+
 ### Step 7: Check the Approov token
 
 In `strings.xml`, change `v1` to `v3` in `shapes_url`:
@@ -156,6 +171,11 @@ The `STEP 8` lines must come after `initialize`, because `initialize` resets the
 </details>
 
 ## Hide the key
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="readme-images/part-secret-dark.svg">
+  <img alt="Your code sends a placeholder. The Approov package swaps in the real key, which the Approov cloud gives only to a genuine app (step 9), and the Shapes API gets the real key." src="readme-images/part-secret-light.svg">
+</picture>
 
 ### Step 9: Take the API key out of the app
 
