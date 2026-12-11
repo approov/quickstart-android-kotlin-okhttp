@@ -19,161 +19,106 @@
 package io.approov.shapes.kotlin_okhttp
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.util.Log
-import android.view.View
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
-import okhttp3.*
-import org.json.JSONException
-import org.json.JSONObject
-import java.io.IOException
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
 //import io.approov.service.okhttp.ApproovService
 
-class MainActivity: Activity() {
-    private lateinit var activity: Activity
-    private lateinit var statusView: View
-    private lateinit var statusImageView: ImageView
-    private lateinit var statusTextView: TextView
-    private lateinit var helloCheckButton: Button
-    private lateinit var shapesCheckButton: Button
+class MainActivity: Activity(), ShapesRequest.Receiver {
+    private lateinit var screen: ShapesScreen
+
+    // the one request in flight, kept outside the activity; while it runs, taps on both buttons are ignored
+    private val requests = ShapesRequest.shared
+
+    // the last result, and message_signature.install from the last shape response, for the protection meter
+    private var lastOutcome: Outcome? = null
+    private var installSignature: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // phones are portrait only; tablets turn freely
+        if (resources.configuration.smallestScreenWidthDp < 600) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         setContentView(R.layout.activity_main)
-        activity = this
+        screen = ShapesScreen(this, onHello = { sayHello() }, onShape = { getShape() })
 
-        // find controls
-        statusView = findViewById(R.id.viewStatus)
-        statusImageView = findViewById<View>(R.id.imgStatus) as ImageView
-        statusTextView = findViewById(R.id.txtStatus)
-        helloCheckButton = findViewById(R.id.btnConnectionCheck)
-        shapesCheckButton = findViewById(R.id.btnShapesCheck)
+        // after a rotation or a switch to dark mode, show the last result again
+        @Suppress("DEPRECATION")
+        lastOutcome = savedInstanceState?.getSerializable(STATE_OUTCOME) as? Outcome
+        installSignature = savedInstanceState?.getString(STATE_INSTALL_SIGNATURE)
+        lastOutcome?.let { screen.showOutcome(it, animate = false) }
+        requests.attach(this)
+        showProtection()
+    }
 
-        // handle the hello connection check
-        helloCheckButton.setOnClickListener {
-            // hide status
-            activity.runOnUiThread { statusView.visibility = View.INVISIBLE }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putSerializable(STATE_OUTCOME, lastOutcome)
+        outState.putString(STATE_INSTALL_SIGNATURE, installSignature)
+    }
 
-            // make a new Request
-            val request = Request.Builder()
-                    .url(resources.getString(R.string.hello_url)).build()
-            val client = OkHttpClient()
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.d(TAG, "Hello call failed: " + e.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + e.message
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
+    // handle the hello connection check
+    private fun sayHello() {
+        if (requests.busy) return
+        val url = resources.getString(R.string.hello_url)
+        val apiKey = resources.getString(R.string.shapes_api_key)
+        val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
+        requests.start(OkHttpClient(), request, hello = true)
+    }
 
-                @Throws(IOException::class)
-                override fun onResponse(call: Call, response: Response) {
-                    val imgId: Int
-                    val msg = "Http status code " + response.code
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Hello call successful")
-                        imgId = R.drawable.hello
-                    } else {
-                        Log.d(TAG, "Hello call unsuccessful")
-                        imgId = R.drawable.confused
-                    }
+    // handle getting shapes
+    private fun getShape() {
+        if (requests.busy) return
 
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
-            })
-        }
+        // *** COMMENT THE LINE BELOW FOR APPROOV ***
+        val client = OkHttpClient()
 
-        // handle getting shapes
-        shapesCheckButton.setOnClickListener {
-            // hide status
-            activity.runOnUiThread { statusView.visibility = View.INVISIBLE }
+        // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
+        //ApproovService.addSubstitutionHeader("Api-Key", null)
 
-            // *** COMMENT THE LINE BELOW FOR APPROOV ***
-            val client = OkHttpClient()
+        // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
+        //val client = ApproovService.getOkHttpClient()
 
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING SECRETS PROTECTION ***
-            //ApproovService.addSubstitutionHeader("Api-Key", null)
+        // create a new request
+        val url = resources.getString(R.string.shapes_url)
+        val apiKey = resources.getString(R.string.shapes_api_key)
+        val request = Request.Builder().addHeader("Api-Key", apiKey).addHeader(QUICKSTART_HEADER, QUICKSTART_ID).url(url).build()
+        requests.start(client, request, hello = false)
+    }
 
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
-            //val client = ApproovService.getOkHttpClient();
+    override fun showLoading(hello: Boolean, path: String) {
+        screen.showLoading(hello, path)
+    }
 
-            // create a new request
-            val url = resources.getString(R.string.shapes_url)
-            val apiKey = resources.getString(R.string.shapes_api_key)
-            val request = Request.Builder().addHeader("Api-Key", apiKey).url(url).build()
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.d(TAG, "Shapes call failed: " + e.message)
-                    val imgId = R.drawable.confused
-                    val msg = "Request failed: " + e.message
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(imgId)
-                        statusTextView.text = msg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
+    override fun showResult(path: String, outcome: Outcome) {
+        lastOutcome = outcome
+        // a shape response says whether the API checked a message signature; a rejection leaves the meter as it was
+        if (outcome.isShape) installSignature = outcome.installSignature
+        screen.showOutcome(outcome)
+        showProtection()
+    }
 
-                @Throws(IOException::class)
-                override fun onResponse(call: Call, response: Response) {
-                    var imgId = R.drawable.confused
-                    var msg = "Http status code " + response.code
-                    if (response.isSuccessful) {
-                        Log.d(TAG, "Shapes call successful")
-                        var shapeJSON: JSONObject? = null
-                        try {
-                            shapeJSON = JSONObject(response.body?.string())
-                        } catch (e: JSONException) {
-                            msg = "Invalid JSON: $e"
-                        }
+    override fun onDestroy() {
+        requests.detach(this)
+        super.onDestroy()
+    }
 
-                        if (shapeJSON != null) {
-                            try {
-                                val shape = shapeJSON.getString("shape")
-                                if (shape != null) {
-                                    if (shape.equals("square", ignoreCase = true)) {
-                                        imgId = R.drawable.square
-                                    } else if (shape.equals("circle", ignoreCase = true)) {
-                                        imgId = R.drawable.circle
-                                    } else if (shape.equals("rectangle", ignoreCase = true)) {
-                                        imgId = R.drawable.rectangle
-                                    } else if (shape.equals("triangle", ignoreCase = true)) {
-                                        imgId = R.drawable.triangle
-                                    }
-                                }
-                            } catch (e: JSONException) {
-                                msg = "JSONException: $e"
-                            }
-
-                        }
-                    } else {
-                        Log.d(TAG, "Shapes call unsuccessful")
-                    }
-
-                    val finalImgId = imgId
-                    val finalMsg = msg
-                    activity.runOnUiThread {
-                        statusImageView.setImageResource(finalImgId)
-                        statusTextView.text = finalMsg
-                        statusView.visibility = View.VISIBLE
-                    }
-                }
-            })
-        }
+    // The protection meter follows the path of the shapes URL in strings.xml
+    private fun showProtection() {
+        val path = Outcome.pathOf(resources.getString(R.string.shapes_url))
+        screen.showProtection(path, Protection.of(path, installSignature))
     }
 
     companion object {
-        private val TAG = MainActivity::class.java.simpleName
+        private const val STATE_OUTCOME = "outcome"
+        private const val STATE_INSTALL_SIGNATURE = "installSignature"
+
+        // Tells the Shapes API which quickstart sent the request
+        private const val QUICKSTART_HEADER = "X-Approov-Quickstart"
+        private const val QUICKSTART_ID = "quickstart-android-kotlin-okhttp"
     }
 }
